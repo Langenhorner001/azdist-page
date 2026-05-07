@@ -193,9 +193,13 @@ async def admin_stats(_: bool = Depends(get_admin_user)):
     }
 
 
-@api_router.get("/admin/products")
+@api_router.get("/admin/products", response_model=List[Product])
 async def admin_get_products(_: bool = Depends(get_admin_user)):
     products = await db.products.find({}, {"_id": 0}).sort("id", 1).to_list(1000)
+    # Ensure 'hidden' is always present (default False) for API consistency
+    for p in products:
+        if "hidden" not in p:
+            p["hidden"] = False
     return products
 
 
