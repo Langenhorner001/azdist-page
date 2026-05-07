@@ -1,158 +1,445 @@
 #!/usr/bin/env python3
 """
-push.py — One-command git push helper for AZ Distribution.
+push.py — Robust one-command GitHub auto-push utility.
 
-Usage:
-    python push.py                    # commit message: "update"
-    python push.py "your message"     # custom commit message
-    python push.py --reset            # nuclear: rm -rf .git and reinit (with confirmation)
+Stdlib-only. No third-party dependencies. Python 3.10+.
 
-First-time setup:
-    The script will ask for your GitHub repo URL once and remember it
-    (saved in `.push_repo` next to this file, gitignored).
+USAGE
+-----
+    python push.py                          # auto timestamp message
+    python push.py "fix product hide bug"   # custom message
+    python push.py -m "ci: deploy"          # explicit message flag
+    python push.py --force                  # force push (with caution)
+    python push.py --verbose                # show every git command
+    python push.py --reset                  # nuke .git and reinit (asks confirm)
+    python push.py --help                   # full help
 
-After that, just run:
-    python push.py "your commit message"
+FIRST RUN
+---------
+The script will ask for your GitHub repo URL once and save it to `.push_repo`
+(automatically gitignored). After that, just run `python push.py` whenever you
+want to push.
+
+AUTHENTICATION
+--------------
+- HTTPS URL  → Git will prompt for username + Personal Access Token
+              (https://github.com/settings/tokens — scope: `repo`)
+- SSH URL    → Requires an SSH key registered on GitHub
+              (https://github.com/settings/keys)
 """
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
 import os
-import sys
+import shutil
 import subprocess
+import sys
 from pathlib import Path
+from typing import Sequence
 
-# Run from the directory this script lives in
+
+# ── Configuration ────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent
-os.chdir(ROOT)
+REPO_FILE = ROOT / ".push_repo"
+GITIGNORE = ROOT / ".gitignore"
 
-REPO_FILE = ROOT / ".push_repo"  # stores the GitHub remote URL
+# Force UTF-8 everywhere (avoids mojibake on Windows / odd CI containers)
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+os.environ.setdefault("LC_ALL", "C.UTF-8")
+os.environ.setdefault("LANG", "C.UTF-8")
+
+# Reconfigure stdio to UTF-8 if possible (Python ≥ 3.7)
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001
+        pass
 
 
-# ── helpers ──────────────────────────────────────────────────────────────────
-def run(cmd, check=True, capture=False):
-    """Run a shell command. Return CompletedProcess. Print the cmd."""
-    print(f"  $ {cmd}")
-    return subprocess.run(
-        cmd, shell=True, check=check, text=True,
-        capture_output=capture,
-    )
+# ── Colors (auto-disable when not a TTY or NO_COLOR is set) ──────────────────
+class C:
+    if (
+        sys.stdout.isatty()
+        and "NO_COLOR" not in os.environ
+        and os.environ.get("TERM") != "dumb"
+    ):
+        # Enable ANSI on Windows 10+
+        if os.name == "nt":
+            try:
+                import ctypes
+
+                k = ctypes.windll.kernel32
+                k.SetConsoleMode(k.GetStdHandle(-11), 7)
+            except Exception:  # noqa: BLE001
+                pass
+        RESET = "\033[0m"
+        BOLD = "\033[1m"
+        DIM = "\033[2m"
+        RED = "\033[31m"
+        GREEN = "\033[32m"
+        YELLOW = "\033[33m"
+        BLUE = "\033[34m"
+        MAGENTA = "\033[35m"
+        CYAN = "\033[36m"
+    else:
+        RESET = BOLD = DIM = RED = GREEN = YELLOW = BLUE = MAGENTA = CYAN = ""
 
 
-def has_git():
+def info(msg: str) -> None:
+    print(f"{C.CYAN}ℹ{C.RESET}  {msg}")
+
+
+def ok(msg: str) -> None:
+    print(f"{C.GREEN}✓{C.RESET}  {msg}")
+
+
+def warn(msg: str) -> None:
+    print(f"{C.YELLOW}⚠{C.RESET}  {msg}")
+
+
+def err(msg: str) -> None:
+    print(f"{C.RED}✘{C.RESET}  {msg}", file=sys.stderr)
+
+
+def step(msg: str) -> None:
+    print(f"{C.BOLD}{C.BLUE}→{C.RESET} {C.BOLD}{msg}{C.RESET}")
+
+
+# ── Subprocess wrapper (safe, no shell=True, list-based args) ────────────────
+class GitError(RuntimeError):
+    """Raised when a git command fails. Carries stdout/stderr."""
+
+    def __init__(self, cmd: Sequence[str], proc: subprocess.CompletedProcess[str]):
+        self.cmd = list(cmd)
+        self.returncode = proc.returncode
+        self.stdout = proc.stdout or ""
+        self.stderr = proc.stderr or ""
+        super().__init__(
+            f"git command failed (exit {proc.returncode}): "
+            f"{' '.join(self.cmd)}\n{self.stderr.strip()}"
+        )
+
+
+def run_git(
+    args: Sequence[str],
+    *,
+    check: bool = True,
+    capture: bool = True,
+    verbose: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """
+    Run a git command safely (no shell, list-based, UTF-8).
+
+    Args:
+        args: git sub-command + flags as a list, e.g. ["status", "--porcelain"]
+        check: raise GitError on non-zero exit
+        capture: capture stdout/stderr (True for parsing, False to stream live)
+        verbose: print the command before running it
+    """
+    cmd = ["git", *args]
+    if verbose:
+        print(f"{C.DIM}  $ {' '.join(cmd)}{C.RESET}")
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=ROOT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=capture,
+            check=False,  # we handle the failure ourselves
+        )
+    except FileNotFoundError as exc:  # `git` binary not on PATH
+        raise SystemExit(
+            f"{C.RED}✘{C.RESET}  Git is not installed or not on PATH.\n"
+            f"   Install it from https://git-scm.com/downloads and try again."
+        ) from exc
+
+    if check and proc.returncode != 0:
+        raise GitError(cmd, proc)
+    return proc
+
+
+# ── Domain helpers ───────────────────────────────────────────────────────────
+def has_git_dir() -> bool:
     return (ROOT / ".git").exists()
 
 
-def get_remote_url():
-    """Try git config first; fall back to .push_repo file; else None."""
-    if has_git():
-        r = subprocess.run(
-            "git config --get remote.origin.url",
-            shell=True, text=True, capture_output=True,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            return r.stdout.strip()
+def is_valid_url(url: str) -> bool:
+    if not url:
+        return False
+    return (
+        url.startswith(("https://", "http://", "git@", "ssh://"))
+        and ".git" in url[-30:]  # heuristic: typical GitHub URL ends in .git
+    )
+
+
+def read_saved_repo_url() -> str | None:
     if REPO_FILE.exists():
-        return REPO_FILE.read_text().strip() or None
+        text = REPO_FILE.read_text(encoding="utf-8").strip()
+        return text or None
     return None
 
 
-def ask_repo_url():
-    """Ask the user for their GitHub repo URL once and persist it."""
-    print("\n──────────────────────────────────────────────────────")
-    print(" First-time setup — Enter your GitHub repository URL.")
-    print(" Examples:")
-    print("   https://github.com/USER/REPO.git")
-    print("   git@github.com:USER/REPO.git")
-    print("──────────────────────────────────────────────────────")
-    url = input("Repo URL: ").strip()
-    if not url:
-        print("✘ No URL given. Aborting.")
-        sys.exit(1)
-    REPO_FILE.write_text(url + "\n")
-    print(f"✓ Saved → {REPO_FILE.name}")
-    return url
+def save_repo_url(url: str) -> None:
+    REPO_FILE.write_text(url + "\n", encoding="utf-8")
+    ensure_gitignore_entry(".push_repo")
+    ok(f"Saved repo URL → {REPO_FILE.name} (gitignored)")
 
 
-def confirm(prompt):
-    return input(f"{prompt} [y/N]: ").strip().lower() in {"y", "yes"}
+def ensure_gitignore_entry(entry: str) -> None:
+    """Append `entry` to .gitignore if not already present."""
+    lines: list[str] = []
+    if GITIGNORE.exists():
+        lines = GITIGNORE.read_text(encoding="utf-8").splitlines()
+    if entry in {ln.strip() for ln in lines}:
+        return
+    if lines and lines[-1] != "":
+        lines.append("")
+    lines.append(entry)
+    GITIGNORE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-# ── main flows ───────────────────────────────────────────────────────────────
-def hard_reset():
-    """rm -rf .git and reinit from scratch (nuclear option)."""
-    if not confirm("⚠  This will DELETE local git history. Continue?"):
-        sys.exit(0)
-    run("rm -rf .git")
-    print("✓ Removed .git")
+def get_remote_url() -> str | None:
+    """Return current `origin` URL from git config, or None."""
+    if not has_git_dir():
+        return None
+    proc = run_git(["config", "--get", "remote.origin.url"], check=False)
+    return proc.stdout.strip() or None
 
 
-def initial_setup(url):
-    """git init + remote + first commit + push."""
-    print("\n→ Initialising new git repo …")
-    run("git init")
-    run("git branch -M main")
-    run("git add .")
-    run('git commit -m "initial"')
-    run(f"git remote add origin {url}")
-    print("\n→ Pushing to remote (first time may prompt for credentials)…")
-    run("git push -u origin main --force")
-    print("\n✓ Done. Repository initialised and pushed.")
+def ask_repo_url() -> str:
+    """Interactively ask the user for their GitHub repo URL."""
+    print()
+    print(f"{C.BOLD}── First-time setup ──────────────────────────────────{C.RESET}")
+    print("Paste your GitHub repository URL. Examples:")
+    print(f"  {C.DIM}https://github.com/USER/REPO.git{C.RESET}")
+    print(f"  {C.DIM}git@github.com:USER/REPO.git{C.RESET}")
+    print(f"{C.BOLD}──────────────────────────────────────────────────────{C.RESET}")
+    while True:
+        try:
+            url = input("Repo URL: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            raise SystemExit(f"\n{C.RED}✘{C.RESET}  Aborted by user.") from None
+        if is_valid_url(url):
+            return url
+        warn("That doesn't look like a valid Git URL. Try again.")
 
 
-def normal_push(message):
-    """Stage, commit, push. Skips commit if nothing changed."""
-    # Stage everything
-    run("git add -A")
+def confirm(prompt: str) -> bool:
+    try:
+        ans = input(f"{prompt} [y/N]: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return ans in {"y", "yes"}
 
-    # Anything to commit?
-    diff = subprocess.run(
-        "git diff --cached --quiet", shell=True
-    ).returncode
-    if diff == 0:
-        print("• No changes staged — nothing to commit.")
-    else:
-        run(f'git commit -m "{message}"')
 
-    # Determine current branch (default to main)
-    br = subprocess.run(
-        "git rev-parse --abbrev-ref HEAD",
-        shell=True, text=True, capture_output=True,
+def detect_branch() -> str:
+    """Return current branch name, or 'main' if detached/empty repo."""
+    proc = run_git(["rev-parse", "--abbrev-ref", "HEAD"], check=False)
+    branch = (proc.stdout or "").strip()
+    if not branch or branch == "HEAD":
+        return "main"
+    return branch
+
+
+def has_changes_to_commit(verbose: bool) -> bool:
+    """True if there is anything in the working tree to add/commit."""
+    proc = run_git(["status", "--porcelain"], verbose=verbose)
+    return bool(proc.stdout.strip())
+
+
+def has_unpushed_commits(branch: str, verbose: bool) -> bool:
+    """True if local branch has commits the remote doesn't have."""
+    # `git log origin/<branch>..<branch>` — if any output, we have unpushed commits.
+    # If origin/<branch> doesn't exist (first push), that's also "unpushed".
+    proc = run_git(
+        ["log", f"origin/{branch}..{branch}", "--oneline"],
+        check=False, verbose=verbose,
     )
-    branch = br.stdout.strip() or "main"
-
-    print(f"\n→ Pushing branch '{branch}' …")
-    run(f"git push origin {branch}")
-    print("\n✓ Pushed successfully.")
+    if proc.returncode != 0:
+        return True  # remote ref missing → first push needed
+    return bool(proc.stdout.strip())
 
 
-# ── entry ────────────────────────────────────────────────────────────────────
-def main():
-    args = sys.argv[1:]
+def auto_message() -> str:
+    """Generate a default commit message with a UTC timestamp."""
+    ts = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return f"update: {ts}"
 
-    # --reset flag
-    if args and args[0] in {"--reset", "-r"}:
-        hard_reset()
-        args = args[1:]  # message may follow
 
-    message = args[0] if args else "update"
+# ── Workflows ────────────────────────────────────────────────────────────────
+def initial_push(url: str, message: str, force: bool, verbose: bool) -> None:
+    """Initialise a fresh repo + first commit + push to remote."""
+    step("Initialising new git repo")
+    run_git(["init"], capture=False, verbose=verbose)
+    run_git(["branch", "-M", "main"], verbose=verbose)
+    run_git(["add", "-A"], verbose=verbose)
 
-    url = get_remote_url() or ask_repo_url()
+    # Use -m flag with explicit list args → safe from any shell metacharacters
+    run_git(["commit", "-m", message], capture=False, verbose=verbose)
+    run_git(["remote", "add", "origin", url], verbose=verbose)
 
-    if not has_git():
-        initial_setup(url)
+    step("Pushing to remote (first time may prompt for credentials)")
+    args = ["push", "-u", "origin", "main"]
+    if force:
+        args.append("--force")
+    push_with_auth_help(args, capture=False, verbose=verbose)
+    ok("Repository initialised and pushed.")
+
+
+def normal_push(message: str, force: bool, verbose: bool) -> None:
+    """Stage + commit (if changes) + push current branch."""
+    branch = detect_branch()
+
+    if has_changes_to_commit(verbose):
+        step("Staging and committing changes")
+        run_git(["add", "-A"], verbose=verbose)
+        run_git(["commit", "-m", message], capture=False, verbose=verbose)
     else:
-        # Ensure remote is set (recovers if user manually deleted it)
-        if "remote.origin.url" not in subprocess.run(
-            "git config --list", shell=True, text=True, capture_output=True
-        ).stdout:
-            run(f"git remote add origin {url}")
-        normal_push(message)
+        info("Working tree clean — nothing new to commit.")
+        if not has_unpushed_commits(branch, verbose):
+            ok("No changes to push.")
+            return
+        info("…but there are unpushed commits. Pushing now.")
+
+    step(f"Pushing branch '{branch}'")
+    args = ["push", "origin", branch]
+    if force:
+        args.append("--force-with-lease")  # safer than --force
+    push_with_auth_help(args, capture=False, verbose=verbose)
+    ok("Pushed successfully.")
+
+
+def push_with_auth_help(args: Sequence[str], *, capture: bool, verbose: bool) -> None:
+    """Wrap a push call so we can detect auth errors and offer help."""
+    try:
+        run_git(list(args), capture=capture, verbose=verbose)
+    except GitError as exc:
+        msg = (exc.stderr + exc.stdout).lower()
+        if any(
+            kw in msg
+            for kw in (
+                "authentication failed",
+                "could not read username",
+                "permission denied",
+                "publickey",
+                "403",
+            )
+        ):
+            print()
+            err("Authentication failed.")
+            print(f"{C.YELLOW}Tip:{C.RESET} GitHub no longer accepts account passwords for git over HTTPS.")
+            print("  • Create a Personal Access Token (PAT):")
+            print(f"    {C.CYAN}https://github.com/settings/tokens{C.RESET}")
+            print("    → 'Generate new token (classic)' → scope: 'repo' → copy token")
+            print("  • When git asks for your password, paste the PAT instead.")
+            print("  • Or switch your remote to SSH:")
+            print(f"    {C.DIM}git remote set-url origin git@github.com:USER/REPO.git{C.RESET}")
+        raise
+
+
+def hard_reset() -> None:
+    """rm -rf .git and start over (with confirmation)."""
+    warn("This will DELETE local .git history (commits, branches, remotes).")
+    if not confirm("Are you sure?"):
+        raise SystemExit("Aborted.")
+    git_dir = ROOT / ".git"
+    if git_dir.exists():
+        shutil.rmtree(git_dir, ignore_errors=False)
+        ok("Removed .git/")
+    else:
+        info("No .git directory found — nothing to remove.")
+
+
+# ── CLI ──────────────────────────────────────────────────────────────────────
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    p = argparse.ArgumentParser(
+        prog="push.py",
+        description="One-command GitHub auto-push utility.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples:\n"
+            "  python push.py\n"
+            "  python push.py \"fix typo in readme\"\n"
+            "  python push.py -m \"feat: add bulk-hide\" --verbose\n"
+            "  python push.py --reset\n"
+        ),
+    )
+    p.add_argument(
+        "message_pos",
+        nargs="?",
+        help="Commit message (positional). Falls back to --message or auto timestamp.",
+    )
+    p.add_argument(
+        "-m", "--message",
+        help="Commit message (overrides positional argument).",
+    )
+    p.add_argument(
+        "-f", "--force",
+        action="store_true",
+        help="Force push (uses --force-with-lease for safety on existing repos).",
+    )
+    p.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Print every git command before running it.",
+    )
+    p.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete .git/ and reinitialise from scratch (asks confirmation).",
+    )
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv if argv is not None else sys.argv[1:])
+
+    # Resolve commit message: --message > positional > auto-timestamp
+    message = (args.message or args.message_pos or auto_message()).strip()
+    if not message:
+        message = auto_message()
+
+    if args.reset:
+        hard_reset()
+
+    url = get_remote_url() or read_saved_repo_url()
+    if not url:
+        url = ask_repo_url()
+        save_repo_url(url)
+
+    # Make sure repo URL is also persisted for future runs even if it came from
+    # `git config` (helpful if user later does `--reset`).
+    if not REPO_FILE.exists():
+        save_repo_url(url)
+
+    if not has_git_dir():
+        initial_push(url, message, args.force, args.verbose)
+        return 0
+
+    # Defensive: if .git exists but no `origin` configured, add it back.
+    if not get_remote_url():
+        info("Remote 'origin' missing — adding it.")
+        run_git(["remote", "add", "origin", url], verbose=args.verbose)
+
+    normal_push(message, args.force, args.verbose)
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
-    except subprocess.CalledProcessError as e:
-        print(f"\n✘ Command failed (exit {e.returncode}). See output above.")
-        sys.exit(e.returncode)
+        sys.exit(main())
     except KeyboardInterrupt:
-        print("\n✘ Aborted by user.")
+        err("Aborted by user.")
         sys.exit(130)
+    except GitError as exc:
+        err(str(exc))
+        sys.exit(exc.returncode or 1)
+    except SystemExit:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        err(f"Unexpected error: {exc}")
+        sys.exit(1)
