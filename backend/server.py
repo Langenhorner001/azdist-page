@@ -119,13 +119,57 @@ async def get_admin_user(authorization: Optional[str] = Header(None)) -> bool:
 
 # ── Startup Seed (preserves admin overrides: hidden, edits) ───────────────────
 
+# Names of the 20 placeholder/default products that were seeded in the very
+# first iteration. These must be purged on startup so they never reappear in
+# environments (like production) that were initialised before the real
+# Daraz import. Match by exact product_name AND missing product_id field
+# to avoid accidentally deleting admin-created products.
+_LEGACY_DEFAULT_NAMES = [
+    "Shirin Asal Premium Chocolate Box",
+    "Golden Milk Chocolate Bars",
+    "Patchi Dark Chocolate Collection",
+    "Persian Truffle Delight",
+    "Hamid Wafer Chocolate Rolls",
+    "Rose Cream Chocolate Assortment",
+    "Persian Nougat (Gaz-e-Isfahan)",
+    "Saffron Rock Candy (Nabat)",
+    "Rose Water Turkish Delight",
+    "Iranian Halva Premium Tins",
+    "Badam Pistachio Mix",
+    "Mango Lava Shak Sheet",
+    "Sour Plum Lava Sheet",
+    "Tamarind Spice Lava Sheet",
+    "Mixed Berry Lava Sheet",
+    "Watermelon Lava Sheet",
+    "Persian Pomegranate Juice",
+    "Saffron Rose Water Drink",
+    "Cherry Sour Beverage",
+    "Mint Lime Sharbat Syrup",
+]
+
+
 @app.on_event("startup")
 async def seed_products():
     """
-    Seed strategy: insert any products from JSON that are NOT already in the
-    DB (matched by `id`). Preserves admin edits (hidden flag, custom edits)
-    across restarts. To force-reset, drop the products collection manually.
+    Seed strategy:
+    1. Purge legacy placeholder products (matched by name + missing product_id).
+       These shipped in iteration 1 and must not reappear anywhere.
+    2. Insert any products from products.json whose `id` is not already in DB.
+       Preserves admin edits (hidden flag, custom edits) across restarts.
     """
+    # Step 1: purge legacy defaults
+    purge_result = await db.products.delete_many({
+        "product_name": {"$in": _LEGACY_DEFAULT_NAMES},
+        "$or": [
+            {"product_id": {"$exists": False}},
+            {"product_id": None},
+            {"product_id": ""},
+        ],
+    })
+    if purge_result.deleted_count:
+        logger.info(f"Purged {purge_result.deleted_count} legacy default products")
+
+    # Step 2: insert new products from JSON (by id, idempotent)
     if not SEED_PRODUCTS:
         logger.warning("SEED_PRODUCTS empty — nothing seeded")
         return
@@ -133,9 +177,9 @@ async def seed_products():
     to_insert = [p for p in SEED_PRODUCTS if p.get("id") not in existing_ids]
     if to_insert:
         await db.products.insert_many(to_insert)
-        logger.info(f"Inserted {len(to_insert)} new products (existing: {len(existing_ids)})")
+        logger.info(f"Inserted {len(to_insert)} products (existing: {len(existing_ids)})")
     else:
-        logger.info(f"Products already seeded ({len(existing_ids)} found, no changes)")
+        logger.info(f"Products already seeded ({len(existing_ids)} found)")
 
 
 # ── Public Routes ─────────────────────────────────────────────────────────────
