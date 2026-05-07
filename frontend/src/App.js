@@ -15,6 +15,7 @@ import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import Analytics from "./components/Analytics";
+import SEOHead from "./components/SEOHead";
 import AdminLogin from "./pages/AdminLogin";
 import AdminPanel from "./pages/AdminPanel";
 import "./App.css";
@@ -47,6 +48,7 @@ function App() {
     <ThemeProvider>
       <LanguageProvider>
         <Analytics />
+        <SEOHead />
         <div className="App">
           <BrowserRouter>
             <Routes>

@@ -48,9 +48,14 @@ const HeroSection = () => {
       >
         <img
           src="https://images.pexels.com/photos/14275711/pexels-photo-14275711.jpeg?auto=compress&cs=tinysrgb&w=800"
-          alt="Premium Iranian Chocolates"
+          alt="Premium imported Iranian chocolate gift box — AZ Distribution wholesale"
           className="w-full object-cover"
           style={{ aspectRatio: "3/4", objectPosition: "center" }}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+          width="800"
+          height="1066"
         />
       </motion.div>
 

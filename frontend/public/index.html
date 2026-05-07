@@ -2,52 +2,151 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#D4AF37" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#D4AF37" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0F0F0F" media="(prefers-color-scheme: dark)" />
+        <meta name="format-detection" content="telephone=no" />
 
-        <!-- SEO Meta Tags -->
-        <title>AZ Distribution Mirpur AJK | Iranian Chocolate Wholesale Supplier</title>
-        <meta name="description" content="Trusted wholesale distributor in Mirpur Azad Kashmir. Authentic imported Iranian chocolates, confectionery, lava shak sheets & juices. Bulk orders available. Contact now!" />
-        <meta name="keywords" content="Mirpur AJK distributor, imported Iranian chocolates Mirpur, wholesale confectionery supplier Kashmir, Iranian snacks distributor Pakistan, bulk chocolate supplier Mirpur, lava shak sheets wholesale" />
-        <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://azdistribution.pk/" />
+        <!-- Primary SEO -->
+        <title>AZ Distribution Mirpur AJK | Iranian Wholesale Imports</title>
+        <meta name="description" content="Wholesale Iranian chocolates, candies, dates & gum in Mirpur AJK. Bulk orders, fast delivery, retailer pricing — order on WhatsApp." />
+        <meta name="keywords" content="AZ Distribution Mirpur, Iranian wholesale Mirpur AJK, imported chocolates Pakistan, wholesale candy supplier Kashmir, bulk Iranian snacks Mirpur, dates wholesale Pakistan, FOX chocolate distributor, Shirin Asal Mirpur" />
+        <meta name="author" content="AZ Distribution" />
+        <meta name="publisher" content="AZ Distribution" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <meta name="googlebot" content="index, follow" />
+        <meta name="geo.region" content="PK-JK" />
+        <meta name="geo.placename" content="Mirpur, Azad Kashmir, Pakistan" />
+        <meta name="geo.position" content="33.1486;73.7515" />
+        <meta name="ICBM" content="33.1486, 73.7515" />
+
+        <!-- Canonical -->
+        <link rel="canonical" href="https://www.azmirpur.com/" />
+        <link rel="alternate" hreflang="en-pk" href="https://www.azmirpur.com/" />
+        <link rel="alternate" hreflang="ur-pk" href="https://www.azmirpur.com/?lang=ur" />
+        <link rel="alternate" hreflang="x-default" href="https://www.azmirpur.com/" />
+
+        <!-- Favicons & PWA -->
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/favicon.svg" />
+        <link rel="manifest" href="/manifest.webmanifest" />
 
         <!-- Open Graph -->
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="AZ Distribution Mirpur AJK | Iranian Chocolate Wholesale Supplier" />
-        <meta property="og:description" content="Trusted wholesale distributor in Mirpur Azad Kashmir. Authentic imported Iranian chocolates, confectionery & juices. Bulk orders available." />
-        <meta property="og:url" content="https://azdistribution.pk/" />
+        <meta property="og:title" content="AZ Distribution Mirpur AJK | Iranian Wholesale Imports" />
+        <meta property="og:description" content="Authentic Iranian chocolates, candies, dates and gum — wholesale prices, bulk delivery in Mirpur AJK. Order on WhatsApp." />
+        <meta property="og:url" content="https://www.azmirpur.com/" />
         <meta property="og:site_name" content="AZ Distribution" />
         <meta property="og:locale" content="en_PK" />
+        <meta property="og:locale:alternate" content="ur_PK" />
+        <meta property="og:image" content="https://www.azmirpur.com/og-image.jpg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="AZ Distribution — Premium Iranian Wholesale Imports in Mirpur AJK" />
 
         <!-- Twitter Card -->
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="AZ Distribution Mirpur AJK | Iranian Chocolate Wholesale" />
-        <meta name="twitter:description" content="Authentic imported Iranian products — wholesale distributor in Mirpur, Azad Kashmir." />
+        <meta name="twitter:title" content="AZ Distribution Mirpur AJK | Iranian Wholesale Imports" />
+        <meta name="twitter:description" content="Authentic Iranian chocolates, candies, dates and gum at wholesale prices in Mirpur, Azad Kashmir." />
+        <meta name="twitter:image" content="https://www.azmirpur.com/og-image.jpg" />
+        <meta name="twitter:image:alt" content="AZ Distribution Iranian Wholesale Imports" />
 
-        <!-- Google Fonts -->
+        <!-- Performance hints -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="preconnect" href="https://pk-live-21.slatic.net" crossorigin />
+        <link rel="dns-prefetch" href="https://images.pexels.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&family=Inter:wght@300;400;500&family=Montserrat:wght@500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
 
-        <!-- Schema Markup -->
+        <!-- Schema.org JSON-LD: LocalBusiness + WebSite + Organization -->
         <script type="application/ld+json">
         {
           "@context": "https://schema.org",
-          "@type": "LocalBusiness",
-          "name": "AZ Distribution",
-          "description": "Premier wholesale import distributor specializing in authentic Iranian products in Mirpur, Azad Kashmir, Pakistan",
-          "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Mirpur",
-            "addressRegion": "Azad Kashmir",
-            "addressCountry": "PK"
-          },
-          "telephone": "+92-318-4214075",
-          "email": "contactazdist@gmail.com",
-          "url": "https://azdistribution.pk/",
-          "openingHours": "Mo-Sa 09:00-18:00",
-          "priceRange": "$$"
+          "@graph": [
+            {
+              "@type": "LocalBusiness",
+              "@id": "https://www.azmirpur.com/#business",
+              "name": "AZ Distribution",
+              "alternateName": "AZ Distribution Mirpur",
+              "description": "Premier wholesale distributor of authentic imported Iranian chocolates, candies, toffees, gum, dates and dry fruits in Mirpur, Azad Kashmir, Pakistan.",
+              "image": "https://www.azmirpur.com/og-image.jpg",
+              "logo": "https://www.azmirpur.com/favicon.svg",
+              "url": "https://www.azmirpur.com/",
+              "telephone": "+92-318-4214075",
+              "email": "contactazdist@gmail.com",
+              "priceRange": "$$",
+              "currenciesAccepted": "PKR",
+              "paymentAccepted": "Cash, Bank Transfer, JazzCash, Easypaisa",
+              "address": {
+                "@type": "PostalAddress",
+                "streetAddress": "Mirpur",
+                "addressLocality": "Mirpur",
+                "addressRegion": "Azad Kashmir",
+                "postalCode": "10250",
+                "addressCountry": "PK"
+              },
+              "geo": {
+                "@type": "GeoCoordinates",
+                "latitude": 33.1486,
+                "longitude": 73.7515
+              },
+              "openingHoursSpecification": [
+                {
+                  "@type": "OpeningHoursSpecification",
+                  "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+                  "opens": "09:00",
+                  "closes": "18:00"
+                }
+              ],
+              "areaServed": [
+                {"@type": "City", "name": "Mirpur"},
+                {"@type": "AdministrativeArea", "name": "Azad Kashmir"},
+                {"@type": "Country", "name": "Pakistan"}
+              ],
+              "sameAs": [
+                "https://www.facebook.com/azdistribution",
+                "https://www.instagram.com/azdistribution",
+                "https://wa.me/923184214075"
+              ]
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://www.azmirpur.com/#org",
+              "name": "AZ Distribution",
+              "url": "https://www.azmirpur.com/",
+              "logo": {
+                "@type": "ImageObject",
+                "url": "https://www.azmirpur.com/favicon.svg"
+              },
+              "contactPoint": [
+                {
+                  "@type": "ContactPoint",
+                  "telephone": "+92-318-4214075",
+                  "contactType": "sales",
+                  "areaServed": "PK",
+                  "availableLanguage": ["English", "Urdu"]
+                }
+              ],
+              "sameAs": [
+                "https://wa.me/923184214075"
+              ]
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://www.azmirpur.com/#website",
+              "url": "https://www.azmirpur.com/",
+              "name": "AZ Distribution",
+              "description": "Wholesale Iranian imports — chocolates, candies, dates, gum and accessories in Mirpur, Azad Kashmir.",
+              "publisher": { "@id": "https://www.azmirpur.com/#org" },
+              "inLanguage": ["en-PK", "ur-PK"],
+              "potentialAction": {
+                "@type": "SearchAction",
+                "target": "https://www.azmirpur.com/?q={search_term_string}",
+                "query-input": "required name=search_term_string"
+              }
+            }
+          ]
         }
         </script>
 
@@ -67,7 +166,7 @@
         </script>
     </head>
     <body>
-        <noscript>You need to enable JavaScript to run this app.</noscript>
+        <noscript>You need to enable JavaScript to view AZ Distribution's wholesale catalog. Or contact us on WhatsApp +92-318-4214075.</noscript>
         <div id="root"></div>
         <a
             id="emergent-badge"

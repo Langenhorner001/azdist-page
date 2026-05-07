@@ -38,9 +38,12 @@ const ProductCard = ({ product, index }) => {
       <div className="overflow-hidden" style={{ aspectRatio: "1/1" }}>
         <img
           src={product.image_url}
-          alt={product.product_name}
+          alt={`${product.product_name} — wholesale ${product.category.replace("-", " ")} from AZ Distribution Mirpur`}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
           loading="lazy"
+          decoding="async"
+          width="400"
+          height="400"
         />
       </div>
 
