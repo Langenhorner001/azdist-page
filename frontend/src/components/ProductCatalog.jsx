@@ -10,9 +10,10 @@ const WHATSAPP_BASE = "https://wa.me/923184214075?text=";
 const CATEGORIES = [
   { id: "all", label: "All Products", emoji: "🛍" },
   { id: "chocolates", label: "Chocolates", emoji: "🍫" },
-  { id: "confectionery", label: "Confectionery", emoji: "🍬" },
-  { id: "lava-shak", label: "Lava Shak Sheets", emoji: "📄" },
-  { id: "juices", label: "Juices & Beverages", emoji: "🧃" },
+  { id: "candies-toffees", label: "Candies & Toffees", emoji: "🍬" },
+  { id: "chewing-gum", label: "Chewing Gum", emoji: "🍃" },
+  { id: "dates-dryfruits", label: "Dates & Dry Fruits", emoji: "🌴" },
+  { id: "accessories", label: "Accessories", emoji: "🎁" },
 ];
 
 const ProductCard = ({ product, index }) => {
@@ -51,9 +52,14 @@ const ProductCard = ({ product, index }) => {
         <h3 className="text-sm md:text-base font-poppins font-semibold text-foreground mt-1 mb-2 line-clamp-2">
           {product.product_name}
         </h3>
-        <p className="text-xs font-inter text-muted-foreground mb-4 line-clamp-2">
+        <p className="text-xs font-inter text-muted-foreground mb-3 line-clamp-2">
           {product.description}
         </p>
+        {product.price && product.price !== "Contact for pricing" && (
+          <p className="text-sm font-poppins font-bold text-[#D4AF37] mb-3" data-testid={`product-price-${product.id}`}>
+            {product.price}
+          </p>
+        )}
         <a
           href={waLink}
           target="_blank"

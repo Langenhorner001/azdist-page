@@ -56,11 +56,17 @@ class ContactResponse(BaseModel):
 
 class Product(BaseModel):
     id: int
+    product_id: Optional[str] = None
     product_name: str
+    product_name_full: Optional[str] = None
+    product_name_urdu: Optional[str] = None
     category: str
     price: Optional[str] = "Contact for pricing"
     image_url: str
+    images: Optional[List[str]] = []
     description: str
+    variations: Optional[List[str]] = []
+    stock: Optional[int] = 0
     stock_status: str = "Available"
 
 class ProductCreate(BaseModel):
@@ -69,33 +75,22 @@ class ProductCreate(BaseModel):
     description: str
     price: Optional[str] = "Contact for pricing"
     image_url: str
+    images: Optional[List[str]] = []
+    variations: Optional[List[str]] = []
+    stock: Optional[int] = 0
     stock_status: str = "Available"
 
 
-# ── Seed Data ─────────────────────────────────────────────────────────────────
+# ── Seed Data (loaded from /app/backend/data/products.json — 50 real products from Daraz export) ──
 
-SEED_PRODUCTS = [
-    {"id": 1, "product_name": "Shirin Asal Premium Chocolate Box", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/3735642/pexels-photo-3735642.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic Iranian chocolate assortment gift box — 24 pieces of milk & dark chocolates, imported directly from Iran", "stock_status": "Available"},
-    {"id": 2, "product_name": "Golden Milk Chocolate Bars", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/918327/pexels-photo-918327.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Creamy Iranian milk chocolate bars — bulk pack of 24 units, 80g each, wholesale pricing available", "stock_status": "Available"},
-    {"id": 3, "product_name": "Patchi Dark Chocolate Collection", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/3026808/pexels-photo-3026808.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Premium 70% dark chocolate collection directly imported from Iran — gift-ready luxury packaging", "stock_status": "Available"},
-    {"id": 4, "product_name": "Persian Truffle Delight", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/4686960/pexels-photo-4686960.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic Iranian truffle chocolates with nut filling — 500g wholesale bulk packs", "stock_status": "Available"},
-    {"id": 5, "product_name": "Hamid Wafer Chocolate Rolls", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1055272/pexels-photo-1055272.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Crispy wafer rolls coated in rich Iranian chocolate — 300g per box, popular retail item", "stock_status": "Available"},
-    {"id": 6, "product_name": "Rose Cream Chocolate Assortment", "category": "chocolates", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/5061001/pexels-photo-5061001.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Elegant rose water-infused cream chocolates — distinctly Iranian flavor, premium retail packaging", "stock_status": "Available"},
-    {"id": 7, "product_name": "Persian Nougat (Gaz-e-Isfahan)", "category": "confectionery", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1126359/pexels-photo-1126359.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic Isfahan Gaz — pistachio & almond nougat, 500g premium packaging, a classic Iranian delicacy", "stock_status": "Available"},
-    {"id": 8, "product_name": "Saffron Rock Candy (Nabat)", "category": "confectionery", "price": "Contact for pricing", "image_url": "https://images.unsplash.com/photo-1630381681941-1ed9a4091845?crop=entropy&cs=srgb&fm=jpg&w=400", "description": "Pure Iranian saffron rock candy on sticks — authentic flavor, 300g packs, perfect for tea", "stock_status": "Available"},
-    {"id": 9, "product_name": "Rose Water Turkish Delight", "category": "confectionery", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/4046654/pexels-photo-4046654.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Traditional rose water delight with pistachio center — 400g wholesale boxes, high customer demand", "stock_status": "Available"},
-    {"id": 10, "product_name": "Iranian Halva Premium Tins", "category": "confectionery", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/5638263/pexels-photo-5638263.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic sesame-based halva with pistachio — 500g premium tins, an Iranian heritage product", "stock_status": "Available"},
-    {"id": 11, "product_name": "Badam Pistachio Mix", "category": "confectionery", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/2373520/pexels-photo-2373520.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Premium Iranian almonds and pistachios — lightly salted, 500g resealable bags for retail", "stock_status": "Available"},
-    {"id": 12, "product_name": "Mango Lava Shak Sheet", "category": "lava-shak", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/4110251/pexels-photo-4110251.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic Iranian dried mango fruit leather sheets — tangy & sweet, 200g, a bestselling snack", "stock_status": "Available"},
-    {"id": 13, "product_name": "Sour Plum Lava Sheet", "category": "lava-shak", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/2872755/pexels-photo-2872755.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Traditional Persian sour plum lava sheets — bold tangy flavor, 200g packs, high reorder demand", "stock_status": "Available"},
-    {"id": 14, "product_name": "Tamarind Spice Lava Sheet", "category": "lava-shak", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Spicy tamarind fruit leather with salt and spice — authentic Iranian street snack, 150g packs", "stock_status": "Available"},
-    {"id": 15, "product_name": "Mixed Berry Lava Sheet", "category": "lava-shak", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1132047/pexels-photo-1132047.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Mixed Iranian berries fruit leather — naturally sweet and tangy, 200g, popular with all age groups", "stock_status": "Available"},
-    {"id": 16, "product_name": "Watermelon Lava Sheet", "category": "lava-shak", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1313267/pexels-photo-1313267.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Summer watermelon lava sheets — refreshing Iranian snack, 150g packs, seasonal bestseller", "stock_status": "Available"},
-    {"id": 17, "product_name": "Persian Pomegranate Juice", "category": "juices", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1337825/pexels-photo-1337825.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "100% pure Iranian pomegranate juice — 1L bottles, rich in antioxidants, premium retail product", "stock_status": "Available"},
-    {"id": 18, "product_name": "Saffron Rose Water Drink", "category": "juices", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/2109099/pexels-photo-2109099.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Traditional Iranian saffron-infused beverage — 330ml cans, bulk packs of 6 or 24 units", "stock_status": "Available"},
-    {"id": 19, "product_name": "Cherry Sour Beverage", "category": "juices", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/1269043/pexels-photo-1269043.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Authentic Iranian sour cherry drink — 330ml, available in packs of 6 or 24 cans wholesale", "stock_status": "Available"},
-    {"id": 20, "product_name": "Mint Lime Sharbat Syrup", "category": "juices", "price": "Contact for pricing", "image_url": "https://images.pexels.com/photos/3786157/pexels-photo-3786157.jpeg?auto=compress&cs=tinysrgb&w=400", "description": "Traditional Persian sharbat syrup — makes 30 servings per bottle, 750ml, highly popular in summer", "stock_status": "Available"},
-]
+import json as _json
+_seed_path = ROOT_DIR / "data" / "products.json"
+try:
+    with open(_seed_path, "r", encoding="utf-8") as _f:
+        SEED_PRODUCTS = _json.load(_f)
+except Exception as _e:
+    SEED_PRODUCTS = []
+    logging.error(f"Could not load seed products: {_e}")
 
 
 # ── Auth Helpers ──────────────────────────────────────────────────────────────
@@ -117,16 +112,18 @@ async def get_admin_user(authorization: Optional[str] = Header(None)) -> bool:
     return True
 
 
-# ── Startup Seed ───────────────────────────────────────────────────────────────
+# ── Startup Seed (always replaces with the 50 imported real products) ─────────
 
 @app.on_event("startup")
 async def seed_products():
-    count = await db.products.count_documents({})
-    if count == 0:
+    # Drop all existing products and re-seed from products.json on every startup.
+    # This ensures the 50 real Daraz-exported products replace any old defaults.
+    await db.products.delete_many({})
+    if SEED_PRODUCTS:
         await db.products.insert_many(SEED_PRODUCTS)
-        logger.info(f"Seeded {len(SEED_PRODUCTS)} products to MongoDB")
+        logger.info(f"Re-seeded {len(SEED_PRODUCTS)} products to MongoDB")
     else:
-        logger.info(f"Products already seeded ({count} found)")
+        logger.warning("SEED_PRODUCTS empty — nothing seeded")
 
 
 # ── Public Routes ─────────────────────────────────────────────────────────────

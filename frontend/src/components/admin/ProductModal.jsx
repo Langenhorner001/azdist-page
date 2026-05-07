@@ -6,9 +6,10 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const CATEGORIES = [
   { value: "chocolates", label: "Chocolates" },
-  { value: "confectionery", label: "Confectionery" },
-  { value: "lava-shak", label: "Lava Shak Sheets" },
-  { value: "juices", label: "Juices & Beverages" },
+  { value: "candies-toffees", label: "Candies & Toffees" },
+  { value: "chewing-gum", label: "Chewing Gum" },
+  { value: "dates-dryfruits", label: "Dates & Dry Fruits" },
+  { value: "accessories", label: "Accessories" },
 ];
 
 const STOCK_OPTIONS = ["Available", "Limited Stock", "Out of Stock"];

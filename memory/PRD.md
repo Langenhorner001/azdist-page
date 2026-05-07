@@ -71,7 +71,6 @@ Clone the GitHub repo `https://github.com/Langenhorner001/azdist-page` and rebui
 
 ## Core Features Implemented
 - [2026-04-27] Premium dark/light themed landing page with gold gradient typography, marble/glass aesthetics, framer-motion entrance animations
-- [2026-04-27] 20 seed products across 4 categories (chocolates, confectionery, lava-shak, juices) with category filter UI
 - [2026-04-27] Bilingual EN/UR (Urdu) toggle with rtl support, language context provider
 - [2026-04-27] Light/Dark theme toggle with persistence
 - [2026-04-27] Sticky responsive Navbar with mobile sheet menu, "ORDER NOW" CTA → WhatsApp
@@ -81,6 +80,9 @@ Clone the GitHub repo `https://github.com/Langenhorner001/azdist-page` and rebui
 - [2026-04-27] Admin route `/admin` with JWT-protected dashboard, products CRUD, and recent inquiries view
 - [2026-04-27] SEO: meta title/description, Open Graph, Twitter Card, schema.org `LocalBusiness` JSON-LD, canonical URL
 - [2026-04-27] Tested end-to-end: 15/15 backend pytest cases pass, 100% frontend Playwright assertions pass
+- [2026-05-07] **Imported all 50 real products from Daraz/AliExpress Excel exports** (basic, pricestock, skuimg, attribute, freight files). Old 20 default seeded products removed. Real product images, multi-currency PKR pricing (min-max range when SKU variations exist), stock counts, and SKU variations all stored. Backend `seed_products()` now drops & re-seeds on every startup from `/app/backend/data/products.json` (50 items)
+- [2026-05-07] **5 new categories** based on real product mix: `chocolates` (24), `candies-toffees` (14), `chewing-gum` (2), `dates-dryfruits` (2), `accessories` (8). Old `confectionery / lava-shak / juices` categories removed across ProductCatalog.jsx, AdminPanel.jsx, ProductModal.jsx
+- [2026-05-07] Product cards now show **PKR price** (e.g. "Rs 1,099 - Rs 1,699" for variations) above the WhatsApp inquiry button
 
 ## Backlog / Future Enhancements
 ### P1

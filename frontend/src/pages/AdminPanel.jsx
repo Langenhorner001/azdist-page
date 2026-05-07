@@ -11,16 +11,18 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "chocolates", label: "Chocolates" },
-  { id: "confectionery", label: "Confectionery" },
-  { id: "lava-shak", label: "Lava Shak" },
-  { id: "juices", label: "Juices" },
+  { id: "candies-toffees", label: "Candies & Toffees" },
+  { id: "chewing-gum", label: "Chewing Gum" },
+  { id: "dates-dryfruits", label: "Dates & Dry Fruits" },
+  { id: "accessories", label: "Accessories" },
 ];
 
 const CATEGORY_COLORS = {
   chocolates: "bg-amber-900/40 text-amber-400",
-  confectionery: "bg-pink-900/40 text-pink-400",
-  "lava-shak": "bg-orange-900/40 text-orange-400",
-  juices: "bg-blue-900/40 text-blue-400",
+  "candies-toffees": "bg-pink-900/40 text-pink-400",
+  "chewing-gum": "bg-green-900/40 text-green-400",
+  "dates-dryfruits": "bg-orange-900/40 text-orange-400",
+  accessories: "bg-blue-900/40 text-blue-400",
 };
 
 const STOCK_COLORS = {
