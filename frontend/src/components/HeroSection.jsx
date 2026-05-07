@@ -52,7 +52,7 @@ const HeroSection = () => {
           className="w-full object-cover"
           style={{ aspectRatio: "3/4", objectPosition: "center" }}
           loading="eager"
-          fetchpriority="high"
+          fetchPriority="high"
           decoding="async"
           width="800"
           height="1066"

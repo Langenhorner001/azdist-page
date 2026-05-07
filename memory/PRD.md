@@ -89,6 +89,16 @@ Clone the GitHub repo `https://github.com/Langenhorner001/azdist-page` and rebui
 - [2026-05-07] **Compact, lightweight UI** — All section vertical paddings reduced from `py-20 md:py-32` → `py-14 md:py-20` (Hero: `py-20 md:py-28`). Hard-coded `bg-white dark:bg-[#0F0F0F]` replaced with theme-aware `bg-background` / `bg-secondary/40` tokens across 6 sections. Result: page is ~25% shorter and feels more conversion-focused.
 - [2026-05-07] **Seed strategy preserves admin overrides** — `seed_products()` no longer drops & re-seeds. New behaviour: inserts only NEW products (matched by `id`). Hidden flags and admin edits survive backend restarts.
 - [2026-05-07] Tested end-to-end: **18/18 backend pytest cases pass**, **100% frontend Playwright assertions pass**. New `TestVisibility` class covers hide/unhide auth + flow. Theme cycle verified via localStorage + body bg colour.
+- [2026-05-07] **SEO Optimization Pass** — Production domain: `https://www.azmirpur.com`
+  - **Technical SEO:** `public/sitemap.xml` (with `xhtml:link` hreflang for en-pk + ur-pk + x-default + image:image), `public/robots.txt` (Disallow `/admin`, blocks Ahrefs/Semrush/MJ12, allows Googlebot/Bingbot, Sitemap directive), `public/manifest.webmanifest` (PWA), `public/favicon.svg` (gold AZ wordmark)
+  - **On-Page:** `<title>` 54 chars (≤60), `<meta name="description">` 131 chars (≤160), canonical = `https://www.azmirpur.com/`, hreflang alternates for en/ur, geo meta tags (PK-JK, lat 33.1486 lng 73.7515)
+  - **Heading hierarchy:** 1 H1 + 7 H2 + 60 H3 (perfect)
+  - **Image SEO:** all 53 product cards have descriptive alt text (`{product_name} — wholesale {category} from AZ Distribution Mirpur`); hero image has `loading="eager"` + `fetchPriority="high"`; all other images `loading="lazy"`, `decoding="async"`
+  - **Structured Data:** Single JSON-LD `@graph` with 3 schemas — `LocalBusiness` (with address, geo, opening hours, areaServed, sameAs), `Organization` (with contactPoint), `WebSite` (with `SearchAction` for Google Sitelinks searchbox)
+  - **Open Graph + Twitter Card:** og:type/title/description/url/site_name/locale/image (1200×630), twitter:card=summary_large_image
+  - **Performance:** preconnect to Google Fonts + pk-live-21.slatic.net (CDN for product images), dns-prefetch for Pexels/Unsplash, format-detection telephone=no
+  - **Admin route protection:** `SEOHead.jsx` component dynamically injects `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` on `/admin` route + sets title to `Admin · AZ Distribution`
+  - **Tested:** 18/18 backend pass, 100% frontend pass. Verified live: title, description, canonical, JSON-LD parse, robots.txt directives, sitemap.xml validity, manifest.webmanifest validity, admin noindex injection.
 
 ## Backlog / Future Enhancements
 ### P1
