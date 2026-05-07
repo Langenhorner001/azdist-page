@@ -18,7 +18,7 @@ const AboutSection = () => {
   ];
 
   return (
-    <section id="about" className="py-20 md:py-32 bg-white dark:bg-[#0F0F0F]" data-testid="about-section">
+    <section id="about" className="py-14 md:py-20 bg-background" data-testid="about-section">
       <div className="container mx-auto px-4 md:px-8 max-w-7xl" ref={ref}>
         {/* Section Header */}
         <motion.div

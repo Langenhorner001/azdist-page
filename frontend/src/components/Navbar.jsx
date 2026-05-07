@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Menu, X, Sun, Moon, Globe } from "lucide-react";
+import { Menu, X, Sun, Moon, Monitor, Globe } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -9,7 +9,7 @@ const WHATSAPP_URL =
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isDark, toggleTheme } = useTheme();
+  const { mode, toggleTheme } = useTheme();
   const { lang, toggleLang, t } = useLanguage();
 
   useEffect(() => {
@@ -77,7 +77,7 @@ const Navbar = () => {
                 {lang === "en" ? "UR" : "EN"}
               </button>
 
-              {/* Theme Toggle */}
+              {/* Theme Toggle (auto / light / dark) */}
               <button
                 onClick={toggleTheme}
                 className={`p-2 border transition-all duration-300 ${
@@ -86,9 +86,10 @@ const Navbar = () => {
                     : "border-white/30 text-white hover:border-[#D4AF37] hover:text-[#D4AF37]"
                 }`}
                 data-testid="theme-toggle"
-                aria-label="Toggle Theme"
+                aria-label={`Theme: ${mode}`}
+                title={`Theme: ${mode} (click to cycle auto → light → dark)`}
               >
-                {isDark ? <Sun size={15} /> : <Moon size={15} />}
+                {mode === "auto" ? <Monitor size={15} /> : mode === "dark" ? <Sun size={15} /> : <Moon size={15} />}
               </button>
 
               {/* WhatsApp CTA – desktop */}

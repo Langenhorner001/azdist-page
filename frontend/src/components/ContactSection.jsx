@@ -99,7 +99,7 @@ const ContactSection = () => {
   return (
     <section
       id="contact"
-      className="py-20 md:py-32 bg-[#FAF9F6] dark:bg-[#111111]"
+      className="py-14 md:py-20 bg-secondary/40 dark:bg-[#0F0F0F]"
       data-testid="contact-section"
       ref={ref}
     >

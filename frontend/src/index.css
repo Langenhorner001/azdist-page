@@ -5,24 +5,25 @@
 /* ── Theme Variables ──────────────────────────────────────────────── */
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 7%;
-        --card: 0 0% 97%;
-        --card-foreground: 0 0% 7%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 7%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96%;
-        --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96%;
-        --muted-foreground: 0 0% 45%;
-        --accent: 0 0% 96%;
-        --accent-foreground: 0 0% 9%;
+        /* Cream/Ivory light theme with gold accents (HSL) */
+        --background: 40 33% 97%;          /* #FAF7F0 ivory */
+        --foreground: 24 10% 12%;          /* near-black warm */
+        --card: 40 38% 99%;                /* near-white cream */
+        --card-foreground: 24 10% 12%;
+        --popover: 40 38% 99%;
+        --popover-foreground: 24 10% 12%;
+        --primary: 24 10% 12%;
+        --primary-foreground: 40 33% 97%;
+        --secondary: 40 28% 93%;           /* warm beige */
+        --secondary-foreground: 24 10% 12%;
+        --muted: 40 28% 93%;
+        --muted-foreground: 28 8% 38%;
+        --accent: 43 74% 52%;              /* gold */
+        --accent-foreground: 24 10% 12%;
         --destructive: 0 84% 60%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 90%;
-        --input: 0 0% 90%;
+        --border: 36 24% 86%;              /* warm beige border */
+        --input: 36 24% 86%;
         --ring: 43 74% 52%;
         --radius: 0.125rem;
     }

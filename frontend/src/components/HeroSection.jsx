@@ -56,7 +56,7 @@ const HeroSection = () => {
 
       {/* Content */}
       <motion.div
-        className="relative z-10 container mx-auto px-4 md:px-8 max-w-7xl py-24 md:py-32"
+        className="relative z-10 container mx-auto px-4 md:px-8 max-w-7xl py-20 md:py-28"
         variants={containerVariants}
         initial="hidden"
         animate="visible"

@@ -19,7 +19,7 @@ const WholesaleCTA = () => {
 
   return (
     <section
-      className="py-20 md:py-32 bg-[#0A0A0A] relative overflow-hidden"
+      className="py-14 md:py-20 bg-[#0A0A0A] relative overflow-hidden"
       data-testid="wholesale-cta"
       ref={ref}
     >

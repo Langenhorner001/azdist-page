@@ -26,7 +26,7 @@ const ProductCard = ({ product, index }) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.05 }}
-      className="group relative bg-white dark:bg-[#18181B] border border-[#D4AF37]/10 hover:border-[#D4AF37]/50 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_16px_40px_rgba(212,175,55,0.15)]"
+      className="group relative bg-card border border-[#D4AF37]/15 hover:border-[#D4AF37]/60 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_14px_36px_-12px_rgba(212,175,55,0.35)]"
       data-testid={`product-card-${product.id}`}
     >
       {/* Bulk Orders Badge */}
@@ -77,13 +77,13 @@ const ProductCard = ({ product, index }) => {
 };
 
 const SkeletonCard = () => (
-  <div className="bg-white dark:bg-[#18181B] border border-[#D4AF37]/10 animate-pulse">
-    <div className="bg-gray-200 dark:bg-gray-700" style={{ aspectRatio: "1/1" }} />
+  <div className="bg-card border border-[#D4AF37]/10 animate-pulse">
+    <div className="bg-muted" style={{ aspectRatio: "1/1" }} />
     <div className="p-4 space-y-3">
-      <div className="h-3 bg-gray-200 dark:bg-gray-700 w-20 rounded" />
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 w-3/4 rounded" />
-      <div className="h-3 bg-gray-200 dark:bg-gray-700 w-full rounded" />
-      <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded" />
+      <div className="h-3 bg-muted w-20 rounded" />
+      <div className="h-4 bg-muted w-3/4 rounded" />
+      <div className="h-3 bg-muted w-full rounded" />
+      <div className="h-10 bg-muted rounded" />
     </div>
   </div>
 );
@@ -119,7 +119,7 @@ const ProductCatalog = () => {
   }, [fetchProducts]);
 
   return (
-    <section id="products" className="py-20 md:py-32 bg-[#FAF9F6] dark:bg-[#111111]" data-testid="product-section">
+    <section id="products" className="py-16 md:py-24 bg-secondary/40 dark:bg-[#0F0F0F]" data-testid="product-section">
       <div className="container mx-auto px-4 md:px-8 max-w-7xl">
         {/* Header */}
         <div className="text-center mb-12">

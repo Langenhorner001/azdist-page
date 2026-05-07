@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import {
   Plus, Search, Edit2, Trash2, LogOut, Package, MessageSquare,
-  AlertTriangle, ChevronDown, ArrowLeft, RefreshCw, BarChart2
+  AlertTriangle, ArrowLeft, RefreshCw, Eye, EyeOff
 } from "lucide-react";
 import ProductModal from "../components/admin/ProductModal";
 
@@ -106,6 +106,26 @@ const AdminPanel = ({ onLogout }) => {
       // silent
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleToggleVisibility = async (product) => {
+    const newHidden = !product.hidden;
+    // Optimistic update
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, hidden: newHidden } : p))
+    );
+    try {
+      await axios.patch(
+        `${BACKEND_URL}/api/admin/products/${product.id}/visibility`,
+        { hidden: newHidden },
+        { headers }
+      );
+    } catch {
+      // revert on failure
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, hidden: !newHidden } : p))
+      );
     }
   };
 
@@ -278,12 +298,16 @@ const AdminPanel = ({ onLogout }) => {
                     {filteredProducts.map((product) => (
                       <tr
                         key={product.id}
-                        className="hover:bg-[#18181B] transition-colors group"
+                        className={`hover:bg-[#18181B] transition-colors group ${
+                          product.hidden ? "opacity-50" : ""
+                        }`}
                         data-testid={`product-row-${product.id}`}
                       >
                         {/* Image */}
                         <td className="py-3 pr-3">
-                          <div className="w-12 h-12 overflow-hidden border border-[#D4AF37]/10 flex-shrink-0">
+                          <div className={`w-12 h-12 overflow-hidden border flex-shrink-0 ${
+                            product.hidden ? "border-gray-700 grayscale" : "border-[#D4AF37]/10"
+                          }`}>
                             <img
                               src={getImageUrl(product.image_url)}
                               alt={product.product_name}
@@ -297,9 +321,19 @@ const AdminPanel = ({ onLogout }) => {
 
                         {/* Name */}
                         <td className="py-3 px-3">
-                          <p className="text-sm font-poppins font-semibold text-white line-clamp-1">
-                            {product.product_name}
-                          </p>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-poppins font-semibold text-white line-clamp-1">
+                              {product.product_name}
+                            </p>
+                            {product.hidden && (
+                              <span
+                                className="px-1.5 py-0.5 bg-gray-700/50 text-gray-400 text-[9px] font-montserrat font-bold tracking-widest uppercase border border-gray-600/50"
+                                data-testid={`hidden-badge-${product.id}`}
+                              >
+                                Hidden
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs font-inter text-gray-500 mt-0.5 line-clamp-1">
                             {product.description?.slice(0, 60)}...
                           </p>
@@ -321,7 +355,19 @@ const AdminPanel = ({ onLogout }) => {
 
                         {/* Actions */}
                         <td className="py-3 pl-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleToggleVisibility(product)}
+                              className={`p-2 transition-all ${
+                                product.hidden
+                                  ? "text-gray-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10"
+                                  : "text-[#D4AF37] hover:bg-[#D4AF37]/10"
+                              }`}
+                              title={product.hidden ? "Unhide (show on website)" : "Hide from website"}
+                              data-testid={`toggle-visibility-${product.id}`}
+                            >
+                              {product.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
                             <button
                               onClick={() => setModal({ open: true, product })}
                               className="p-2 text-gray-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all"

@@ -19,7 +19,7 @@ const WhyChooseUs = () => {
 
   return (
     <section
-      className="py-20 md:py-32 bg-[#0A0A0A]"
+      className="py-14 md:py-20 bg-[#0A0A0A]"
       data-testid="why-choose-us"
       ref={ref}
     >

@@ -68,6 +68,7 @@ class Product(BaseModel):
     variations: Optional[List[str]] = []
     stock: Optional[int] = 0
     stock_status: str = "Available"
+    hidden: Optional[bool] = False
 
 class ProductCreate(BaseModel):
     product_name: str
@@ -79,6 +80,10 @@ class ProductCreate(BaseModel):
     variations: Optional[List[str]] = []
     stock: Optional[int] = 0
     stock_status: str = "Available"
+    hidden: Optional[bool] = False
+
+class VisibilityToggle(BaseModel):
+    hidden: bool
 
 
 # ── Seed Data (loaded from /app/backend/data/products.json — 50 real products from Daraz export) ──
@@ -112,18 +117,25 @@ async def get_admin_user(authorization: Optional[str] = Header(None)) -> bool:
     return True
 
 
-# ── Startup Seed (always replaces with the 50 imported real products) ─────────
+# ── Startup Seed (preserves admin overrides: hidden, edits) ───────────────────
 
 @app.on_event("startup")
 async def seed_products():
-    # Drop all existing products and re-seed from products.json on every startup.
-    # This ensures the 50 real Daraz-exported products replace any old defaults.
-    await db.products.delete_many({})
-    if SEED_PRODUCTS:
-        await db.products.insert_many(SEED_PRODUCTS)
-        logger.info(f"Re-seeded {len(SEED_PRODUCTS)} products to MongoDB")
-    else:
+    """
+    Seed strategy: insert any products from JSON that are NOT already in the
+    DB (matched by `id`). Preserves admin edits (hidden flag, custom edits)
+    across restarts. To force-reset, drop the products collection manually.
+    """
+    if not SEED_PRODUCTS:
         logger.warning("SEED_PRODUCTS empty — nothing seeded")
+        return
+    existing_ids = set(await db.products.distinct("id"))
+    to_insert = [p for p in SEED_PRODUCTS if p.get("id") not in existing_ids]
+    if to_insert:
+        await db.products.insert_many(to_insert)
+        logger.info(f"Inserted {len(to_insert)} new products (existing: {len(existing_ids)})")
+    else:
+        logger.info(f"Products already seeded ({len(existing_ids)} found, no changes)")
 
 
 # ── Public Routes ─────────────────────────────────────────────────────────────
@@ -135,7 +147,8 @@ async def health():
 
 @api_router.get("/products", response_model=List[Product])
 async def get_products(category: Optional[str] = None):
-    query = {}
+    # Public endpoint excludes hidden products
+    query = {"hidden": {"$ne": True}}
     if category and category != "all":
         query["category"] = category
     products = await db.products.find(query, {"_id": 0}).sort("id", 1).to_list(1000)
@@ -213,6 +226,16 @@ async def admin_delete_product(product_id: int, _: bool = Depends(get_admin_user
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
     return {"message": "Product deleted successfully"}
+
+
+@api_router.patch("/admin/products/{product_id}/visibility")
+async def admin_toggle_visibility(product_id: int, data: VisibilityToggle, _: bool = Depends(get_admin_user)):
+    result = await db.products.update_one(
+        {"id": product_id}, {"$set": {"hidden": data.hidden}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"id": product_id, "hidden": data.hidden}
 
 
 @api_router.post("/admin/upload")

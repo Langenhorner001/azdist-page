@@ -18,7 +18,7 @@ const ServiceArea = () => {
 
   return (
     <section
-      className="py-20 md:py-32 bg-white dark:bg-[#0F0F0F] relative overflow-hidden"
+      className="py-14 md:py-20 bg-background relative overflow-hidden"
       data-testid="service-area"
       ref={ref}
     >
