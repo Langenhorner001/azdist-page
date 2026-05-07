@@ -85,6 +85,13 @@ class ProductCreate(BaseModel):
 class VisibilityToggle(BaseModel):
     hidden: bool
 
+class BulkVisibility(BaseModel):
+    ids: List[int]
+    hidden: bool
+
+class BulkDelete(BaseModel):
+    ids: List[int]
+
 
 # ── Seed Data (loaded from /app/backend/data/products.json — 50 real products from Daraz export) ──
 
@@ -284,6 +291,24 @@ async def admin_toggle_visibility(product_id: int, data: VisibilityToggle, _: bo
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
     return {"id": product_id, "hidden": data.hidden}
+
+
+@api_router.post("/admin/products/bulk-visibility")
+async def admin_bulk_visibility(data: BulkVisibility, _: bool = Depends(get_admin_user)):
+    if not data.ids:
+        raise HTTPException(status_code=400, detail="ids list cannot be empty")
+    result = await db.products.update_many(
+        {"id": {"$in": data.ids}}, {"$set": {"hidden": data.hidden}}
+    )
+    return {"matched": result.matched_count, "modified": result.modified_count, "hidden": data.hidden}
+
+
+@api_router.post("/admin/products/bulk-delete")
+async def admin_bulk_delete(data: BulkDelete, _: bool = Depends(get_admin_user)):
+    if not data.ids:
+        raise HTTPException(status_code=400, detail="ids list cannot be empty")
+    result = await db.products.delete_many({"id": {"$in": data.ids}})
+    return {"deleted": result.deleted_count}
 
 
 @api_router.post("/admin/upload")

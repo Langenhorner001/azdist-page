@@ -239,3 +239,140 @@ class TestVisibility:
             f"Public count should restore to {baseline_count}, got {len(restored)}"
         )
         assert any(p["id"] == target_id for p in restored), "Unhidden product should reappear"
+
+
+
+# ── NEW: Bulk Visibility + Bulk Delete ──
+class TestBulkVisibility:
+    """POST /api/admin/products/bulk-visibility — bulk hide / show."""
+
+    def test_bulk_visibility_requires_auth(self):
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-visibility",
+            json={"ids": [1, 2, 3], "hidden": True},
+        )
+        assert r.status_code == 401
+
+    def test_bulk_visibility_invalid_token(self):
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-visibility",
+            json={"ids": [1, 2, 3], "hidden": True},
+            headers={"Authorization": "Bearer bogus"},
+        )
+        assert r.status_code == 401
+
+    def test_bulk_visibility_empty_ids(self, auth_headers):
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-visibility",
+            json={"ids": [], "hidden": True},
+            headers=auth_headers,
+        )
+        assert r.status_code == 400
+        assert "empty" in r.json().get("detail", "").lower()
+
+    def test_bulk_hide_show_flow(self, api_client, auth_headers):
+        """Hide 3 products → public count -3 → unhide → public count restored."""
+        baseline = api_client.get(f"{BASE_URL}/api/products").json()
+        baseline_count = len(baseline)
+        ids = [baseline[0]["id"], baseline[1]["id"], baseline[2]["id"]]
+
+        try:
+            # Bulk hide
+            r = requests.post(
+                f"{BASE_URL}/api/admin/products/bulk-visibility",
+                json={"ids": ids, "hidden": True},
+                headers=auth_headers,
+            )
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert body["matched"] == 3
+            assert body["hidden"] is True
+            # modified can be 0 if already hidden, but matched must be 3
+            assert "modified" in body
+
+            # Public list excludes them
+            after = api_client.get(f"{BASE_URL}/api/products").json()
+            assert len(after) == baseline_count - 3, (
+                f"Expected {baseline_count - 3}, got {len(after)}"
+            )
+            after_ids = {p["id"] for p in after}
+            for hid in ids:
+                assert hid not in after_ids, f"Hidden product {hid} leaked"
+        finally:
+            # Bulk show (always restore)
+            r = requests.post(
+                f"{BASE_URL}/api/admin/products/bulk-visibility",
+                json={"ids": ids, "hidden": False},
+                headers=auth_headers,
+            )
+            assert r.status_code == 200
+            body = r.json()
+            assert body["matched"] == 3
+            assert body["hidden"] is False
+
+        restored = api_client.get(f"{BASE_URL}/api/products").json()
+        assert len(restored) == baseline_count, (
+            f"Public count not restored: {len(restored)} vs {baseline_count}"
+        )
+
+
+class TestBulkDelete:
+    """POST /api/admin/products/bulk-delete — permanent removal."""
+
+    def test_bulk_delete_requires_auth(self):
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-delete",
+            json={"ids": [99991, 99992]},
+        )
+        assert r.status_code == 401
+
+    def test_bulk_delete_empty_ids(self, auth_headers):
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-delete",
+            json={"ids": []},
+            headers=auth_headers,
+        )
+        assert r.status_code == 400
+        assert "empty" in r.json().get("detail", "").lower()
+
+    def test_bulk_delete_flow_with_recreate(self, api_client, auth_headers):
+        """Create 2 TEST_ products → bulk delete them → confirm not in admin list →
+        public count back to baseline."""
+        baseline_public = len(api_client.get(f"{BASE_URL}/api/products").json())
+
+        # Create 2 throwaway products
+        new_ids = []
+        for i in range(2):
+            payload = {
+                "product_name": f"TEST_Bulk Del {i}",
+                "category": "chocolates",
+                "description": "TEST bulk delete",
+                "price": "Contact for pricing",
+                "image_url": "https://example.com/x.jpg",
+                "stock_status": "Available",
+            }
+            r = requests.post(f"{BASE_URL}/api/admin/products", json=payload, headers=auth_headers)
+            assert r.status_code == 200, r.text
+            new_ids.append(r.json()["id"])
+
+        # Bulk delete
+        r = requests.post(
+            f"{BASE_URL}/api/admin/products/bulk-delete",
+            json={"ids": new_ids},
+            headers=auth_headers,
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["deleted"] == 2
+
+        # Confirm they're gone from admin list
+        admin_list = requests.get(f"{BASE_URL}/api/admin/products", headers=auth_headers).json()
+        admin_ids = {p["id"] for p in admin_list}
+        for nid in new_ids:
+            assert nid not in admin_ids, f"Bulk-deleted product {nid} still present"
+
+        # Public count must be back to baseline (50)
+        final_public = len(api_client.get(f"{BASE_URL}/api/products").json())
+        assert final_public == baseline_public, (
+            f"Public count drift: baseline {baseline_public} vs final {final_public}"
+        )

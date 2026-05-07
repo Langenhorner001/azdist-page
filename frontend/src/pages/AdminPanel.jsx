@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import {
   Plus, Search, Edit2, Trash2, LogOut, Package, MessageSquare,
-  AlertTriangle, ArrowLeft, RefreshCw, Eye, EyeOff
+  AlertTriangle, ArrowLeft, RefreshCw, Eye, EyeOff, X, CheckSquare
 } from "lucide-react";
 import ProductModal from "../components/admin/ProductModal";
 
@@ -59,6 +59,9 @@ const AdminPanel = ({ onLogout }) => {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState("products"); // 'products' | 'inquiries'
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [bulkAction, setBulkAction] = useState(null); // 'hide' | 'show' | 'delete' | null
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const token = localStorage.getItem("az-admin-token");
   const headers = { Authorization: `Bearer ${token}` };
@@ -126,6 +129,68 @@ const AdminPanel = ({ onLogout }) => {
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, hidden: !newHidden } : p))
       );
+    }
+  };
+
+  // ── Bulk selection helpers ──────────────────────────────────────────
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = (visibleProducts) => {
+    setSelectedIds((prev) => {
+      const allSelected = visibleProducts.length > 0 && visibleProducts.every((p) => prev.has(p.id));
+      if (allSelected) return new Set();
+      return new Set(visibleProducts.map((p) => p.id));
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const runBulkVisibility = async (hidden) => {
+    if (!selectedIds.size) return;
+    const ids = Array.from(selectedIds);
+    setBulkBusy(true);
+    // Optimistic
+    setProducts((prev) => prev.map((p) => (selectedIds.has(p.id) ? { ...p, hidden } : p)));
+    try {
+      await axios.post(
+        `${BACKEND_URL}/api/admin/products/bulk-visibility`,
+        { ids, hidden },
+        { headers }
+      );
+      clearSelection();
+    } catch {
+      // revert
+      setProducts((prev) => prev.map((p) => (ids.includes(p.id) ? { ...p, hidden: !hidden } : p)));
+    } finally {
+      setBulkBusy(false);
+      setBulkAction(null);
+    }
+  };
+
+  const runBulkDelete = async () => {
+    if (!selectedIds.size) return;
+    const ids = Array.from(selectedIds);
+    setBulkBusy(true);
+    try {
+      await axios.post(
+        `${BACKEND_URL}/api/admin/products/bulk-delete`,
+        { ids },
+        { headers }
+      );
+      setProducts((prev) => prev.filter((p) => !selectedIds.has(p.id)));
+      clearSelection();
+    } catch {
+      // silent
+    } finally {
+      setBulkBusy(false);
+      setBulkAction(null);
     }
   };
 
@@ -265,7 +330,66 @@ const AdminPanel = ({ onLogout }) => {
             {/* Product Count */}
             <p className="text-xs font-inter text-gray-500 mb-4">
               Showing {filteredProducts.length} of {products.length} products
+              {selectedIds.size > 0 && (
+                <span className="ml-2 text-[#D4AF37]">· {selectedIds.size} selected</span>
+              )}
             </p>
+
+            {/* Bulk Action Bar */}
+            {selectedIds.size > 0 && (
+              <div
+                className="sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-2 bg-[#0F0F0F] border border-[#D4AF37]/40 px-4 py-3 shadow-lg"
+                data-testid="bulk-action-bar"
+              >
+                <CheckSquare size={16} className="text-[#D4AF37]" />
+                <span className="text-sm font-poppins font-semibold text-white">
+                  {selectedIds.size} selected
+                </span>
+                <span className="text-xs font-inter text-gray-500 mr-auto">
+                  Pick a bulk action
+                </span>
+
+                <button
+                  onClick={() => runBulkVisibility(true)}
+                  disabled={bulkBusy}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 text-xs font-montserrat font-bold tracking-widest uppercase disabled:opacity-50"
+                  data-testid="bulk-hide-btn"
+                  title="Hide selected products from website"
+                >
+                  <EyeOff size={14} /> Hide
+                </button>
+
+                <button
+                  onClick={() => runBulkVisibility(false)}
+                  disabled={bulkBusy}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 text-xs font-montserrat font-bold tracking-widest uppercase disabled:opacity-50"
+                  data-testid="bulk-show-btn"
+                  title="Make selected products visible on website"
+                >
+                  <Eye size={14} /> Show
+                </button>
+
+                <button
+                  onClick={() => setBulkAction("delete")}
+                  disabled={bulkBusy}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500/50 text-red-400 hover:bg-red-500/10 text-xs font-montserrat font-bold tracking-widest uppercase disabled:opacity-50"
+                  data-testid="bulk-delete-btn"
+                  title="Delete selected products permanently"
+                >
+                  <Trash2 size={14} /> Delete
+                </button>
+
+                <button
+                  onClick={clearSelection}
+                  disabled={bulkBusy}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-600 text-gray-400 hover:bg-gray-800 text-xs font-montserrat font-bold tracking-widest uppercase disabled:opacity-50"
+                  data-testid="bulk-clear-btn"
+                  title="Clear selection"
+                >
+                  <X size={14} /> Clear
+                </button>
+              </div>
+            )}
 
             {/* Product Table */}
             {loading ? (
@@ -281,13 +405,26 @@ const AdminPanel = ({ onLogout }) => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[700px]" data-testid="products-table">
+                <table className="w-full min-w-[760px]" data-testid="products-table">
                   <thead>
                     <tr className="border-b border-[#D4AF37]/15">
+                      <th className="pb-3 pl-1 pr-3 w-8">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all visible products"
+                          data-testid="select-all-checkbox"
+                          checked={
+                            filteredProducts.length > 0 &&
+                            filteredProducts.every((p) => selectedIds.has(p.id))
+                          }
+                          onChange={() => toggleSelectAll(filteredProducts)}
+                          className="w-4 h-4 accent-[#D4AF37] cursor-pointer"
+                        />
+                      </th>
                       {["Image", "Product Name", "Category", "Status", "Actions"].map((h) => (
                         <th
                           key={h}
-                          className="pb-3 text-left text-xs font-montserrat font-semibold tracking-widest text-gray-500 uppercase px-3 first:pl-0"
+                          className="pb-3 text-left text-xs font-montserrat font-semibold tracking-widest text-gray-500 uppercase px-3"
                         >
                           {h}
                         </th>
@@ -300,9 +437,21 @@ const AdminPanel = ({ onLogout }) => {
                         key={product.id}
                         className={`hover:bg-[#18181B] transition-colors group ${
                           product.hidden ? "opacity-50" : ""
-                        }`}
+                        } ${selectedIds.has(product.id) ? "bg-[#D4AF37]/5" : ""}`}
                         data-testid={`product-row-${product.id}`}
                       >
+                        {/* Checkbox */}
+                        <td className="py-3 pl-1 pr-3">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${product.product_name}`}
+                            data-testid={`select-product-${product.id}`}
+                            checked={selectedIds.has(product.id)}
+                            onChange={() => toggleSelect(product.id)}
+                            className="w-4 h-4 accent-[#D4AF37] cursor-pointer"
+                          />
+                        </td>
+
                         {/* Image */}
                         <td className="py-3 pr-3">
                           <div className={`w-12 h-12 overflow-hidden border flex-shrink-0 ${
@@ -475,6 +624,38 @@ const AdminPanel = ({ onLogout }) => {
                 onClick={() => setDeleteConfirm(null)}
                 className="flex-1 py-3 border border-white/20 text-gray-400 font-montserrat font-semibold text-sm hover:border-white/40 transition-all"
                 data-testid="cancel-delete-btn"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Bulk Delete Confirmation */}
+      {bulkAction === "delete" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-[#18181B] border border-red-500/30 p-8 max-w-sm w-full text-center" data-testid="bulk-delete-confirm">
+            <AlertTriangle size={36} className="text-red-400 mx-auto mb-4" />
+            <h3 className="font-poppins font-bold text-white text-lg mb-2">
+              Delete {selectedIds.size} {selectedIds.size === 1 ? "product" : "products"}?
+            </h3>
+            <p className="text-sm font-inter text-gray-400 mb-6">
+              This action cannot be undone. {selectedIds.size === 1 ? "The product" : "All selected products"} will be permanently removed from the catalog.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={runBulkDelete}
+                disabled={bulkBusy}
+                className="flex-1 py-3 bg-red-600 text-white font-montserrat font-bold text-sm hover:bg-red-500 transition-all disabled:opacity-60"
+                data-testid="confirm-bulk-delete-btn"
+              >
+                {bulkBusy ? "Deleting..." : `Yes, Delete ${selectedIds.size}`}
+              </button>
+              <button
+                onClick={() => setBulkAction(null)}
+                disabled={bulkBusy}
+                className="flex-1 py-3 border border-white/20 text-gray-400 font-montserrat font-semibold text-sm hover:border-white/40 transition-all"
+                data-testid="cancel-bulk-delete-btn"
               >
                 Cancel
               </button>
