@@ -286,7 +286,7 @@ def initial_push(url: str, message: str, force: bool, verbose: bool) -> None:
     args = ["push", "-u", "origin", "main"]
     if force:
         args.append("--force")
-    push_with_auth_help(args, capture=False, verbose=verbose)
+    push_with_auth_help(args, verbose=verbose)
     ok("Repository initialised and pushed.")
 
 
@@ -309,36 +309,72 @@ def normal_push(message: str, force: bool, verbose: bool) -> None:
     args = ["push", "origin", branch]
     if force:
         args.append("--force-with-lease")  # safer than --force
-    push_with_auth_help(args, capture=False, verbose=verbose)
+    push_with_auth_help(args, verbose=verbose)
     ok("Pushed successfully.")
 
 
-def push_with_auth_help(args: Sequence[str], *, capture: bool, verbose: bool) -> None:
-    """Wrap a push call so we can detect auth errors and offer help."""
+def push_with_auth_help(args: Sequence[str], *, verbose: bool) -> None:
+    """
+    Run a `git push …`. Always captures stderr so we can detect auth failures
+    and offer help, while still streaming the output back to the user.
+    """
+    cmd = ["git", *args]
+    if verbose:
+        print(f"{C.DIM}  $ {' '.join(cmd)}{C.RESET}")
+
     try:
-        run_git(list(args), capture=capture, verbose=verbose)
-    except GitError as exc:
-        msg = (exc.stderr + exc.stdout).lower()
-        if any(
-            kw in msg
-            for kw in (
-                "authentication failed",
-                "could not read username",
-                "permission denied",
-                "publickey",
-                "403",
-            )
-        ):
-            print()
-            err("Authentication failed.")
-            print(f"{C.YELLOW}Tip:{C.RESET} GitHub no longer accepts account passwords for git over HTTPS.")
-            print("  • Create a Personal Access Token (PAT):")
-            print(f"    {C.CYAN}https://github.com/settings/tokens{C.RESET}")
-            print("    → 'Generate new token (classic)' → scope: 'repo' → copy token")
-            print("  • When git asks for your password, paste the PAT instead.")
-            print("  • Or switch your remote to SSH:")
-            print(f"    {C.DIM}git remote set-url origin git@github.com:USER/REPO.git{C.RESET}")
-        raise
+        proc = subprocess.run(
+            cmd,
+            cwd=ROOT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:  # pragma: no cover
+        raise SystemExit(
+            f"{C.RED}✘{C.RESET}  Git is not installed or not on PATH."
+        ) from exc
+
+    # Echo git's own output so the user sees real-time progress / errors
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+
+    if proc.returncode == 0:
+        return
+
+    # Detect common authentication / permission failure patterns
+    blob = (proc.stderr + proc.stdout).lower()
+    auth_keywords = (
+        "authentication failed",
+        "could not read username",
+        "could not read password",
+        "permission denied",
+        "publickey",
+        "access denied",
+        "403",
+        "401",
+        "fatal: repository",  # repo-not-found often masquerades as auth
+    )
+    if any(kw in blob for kw in auth_keywords):
+        print()
+        err("Push failed — looks like an authentication or permission issue.")
+        print(f"{C.YELLOW}How to fix:{C.RESET}")
+        print("  • GitHub no longer accepts account passwords for HTTPS git.")
+        print("    1. Create a Personal Access Token (PAT):")
+        print(f"       {C.CYAN}https://github.com/settings/tokens{C.RESET}")
+        print("       → 'Generate new token (classic)' → scope: 'repo' → copy token")
+        print("    2. When git asks for your password, paste the PAT.")
+        print("  • Or switch the remote to SSH:")
+        print(f"    {C.DIM}git remote set-url origin git@github.com:USER/REPO.git{C.RESET}")
+        print("    (requires an SSH key registered at https://github.com/settings/keys)")
+        print("  • If you typed a wrong repo URL, fix it with:")
+        print(f"    {C.DIM}git remote set-url origin <correct-url>{C.RESET}")
+
+    raise GitError(cmd, proc)
 
 
 def hard_reset() -> None:
@@ -410,11 +446,13 @@ def main(argv: list[str] | None = None) -> int:
     if not url:
         url = ask_repo_url()
         save_repo_url(url)
-
-    # Make sure repo URL is also persisted for future runs even if it came from
-    # `git config` (helpful if user later does `--reset`).
-    if not REPO_FILE.exists():
-        save_repo_url(url)
+    else:
+        # Always make sure .push_repo is gitignored, even if it pre-existed
+        # or was created by an older version of this script.
+        ensure_gitignore_entry(".push_repo")
+        # Persist URL for future runs (helps after `--reset`)
+        if not REPO_FILE.exists():
+            save_repo_url(url)
 
     if not has_git_dir():
         initial_push(url, message, args.force, args.verbose)
